@@ -1,0 +1,25 @@
+[Unit]
+Description=discord-mcp Discord cache and MCP endpoint (docker compose stack at ~/docs/host/discord-mcp)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# retry until the system docker daemon answers (it races user login at boot) and the
+# tailnet address the port is published on exists
+Restart=on-failure
+RestartSec=30
+# the first start builds the image (a few minutes)
+TimeoutStartSec=900
+WorkingDirectory=%h/docs/host/discord-mcp
+# Pre-create the state directory as the user; Docker would otherwise make a root-owned bind mount.
+ExecStartPre=/usr/bin/install -d -m0700 %h/docs/host/discord-mcp/data
+ExecStartPre=/bin/sh -c 'until docker info >/dev/null 2>&1; do sleep 2; done'
+ExecStart=docker compose up -d discord-mcp
+# Report started only once the MCP endpoint answers.
+ExecStartPost=/bin/sh -c 'for i in $$(seq 120); do if curl -fsS -o /dev/null --max-time 2 http://127.0.0.1:8790/healthz; then exit 0; fi; sleep 1; done; exit 1'
+ExecStop=docker compose stop discord-mcp
+
+[Install]
+WantedBy=default.target

@@ -55,6 +55,9 @@ docs/host/comfyui/swarm/data/
 # ---- Forge Neo: user settings, caches, uploads, and generated images ----
 docs/host/forge-neo/data/
 docs/host/forge-neo/output/
+# ---- discord-mcp: cache, logged-in browser profile, optional bearer token ----
+docs/host/discord-mcp/data/
+docs/host/discord-mcp/.env
 
 # ---- araveia reinstall backup: secrets and app data, only the scripts are managed ----
 docs/backups/araveia/home
@@ -141,6 +144,10 @@ docs/host/forge-neo
 .config/systemd/user/forge-neo-proxy.service
 .config/systemd/user/forge-neo-proxy.socket
 .config/systemd/user/sockets.target.wants/forge-neo-proxy.socket
+# discord-mcp binds araveia's tailnet IP and holds one logged-in Discord session.
+docs/host/discord-mcp
+.config/systemd/user/discord-mcp.service
+.config/systemd/user/default.target.wants/discord-mcp.service
 {{ end }}
 
 # syssec-canis has no mail installation; retain the skill source for mail-capable hosts.

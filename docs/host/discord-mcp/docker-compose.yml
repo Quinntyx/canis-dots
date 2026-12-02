@@ -1,0 +1,83 @@
+# discord-mcp: a local Discord cache and its MCP endpoint, filled by a logged-in Chromium
+# session that runs on Xvfb inside the container. See README.md for login and client setup.
+#
+# MCP clients (Streamable HTTP):
+#   http://araveia:8790/mcp                        loopback, the "araveia" hostname, and the tailnet IP
+#   https://araveia.tail985727.ts.net:8791/mcp     `tailscale serve` → 127.0.0.1:8790
+#
+# systemd owns the stack; do not `up` by hand:
+#   systemctl --user restart discord-mcp
+#   docker compose logs -f discord-mcp
+x-discord-mcp: &discord-mcp
+  # Built from the checkout; rebuild with `docker compose build` after pulling changes.
+  build: ../../src/discord-mcp/feat-cache-and-passive-sync
+  image: local/discord-mcp:0.2.0
+  # Chromium records the hostname in its profile lock; keep it stable across recreations.
+  hostname: discord-mcp
+  user: "1000:1001"   # zlare:zlare, so files in data/ match the host user
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+    # Docker's default profile plus unshare/setns/clone/chroot, so Chromium's own namespace
+    # sandbox works without --no-sandbox or extra capabilities.
+    - seccomp=../../src/discord-mcp/feat-cache-and-passive-sync/contrib/docker/chromium-seccomp.json
+  shm_size: 1gb
+  tmpfs:
+    - /tmp
+    - /run/discord-mcp:uid=1000,gid=1001,mode=0700
+  env_file:
+    - path: .env          # optional; DISCORD_MCP_HTTP_TOKEN=... turns on bearer auth
+      required: false
+  environment: &env
+    DISCORD_MCP_HTTP_ALLOWED_HOSTS: localhost,127.0.0.1,::1,araveia,100.110.255.43,araveia.tail985727.ts.net
+    # Request budget and pacing (defaults shown):
+    # DISCORD_SYNC_DAILY_BACKGROUND: "1500"
+    # DISCORD_SYNC_DAILY_INTERACTIVE: "600"
+    # DISCORD_SYNC_BACKGROUND_HOURS: "9-23"
+  volumes:
+    # cache.db and the logged-in browser profile.
+    - type: bind
+      source: ./data
+      target: /data
+      bind:
+        create_host_path: false
+    # The web client reports this timezone, as the desktop browser would.
+    - /etc/timezone:/etc/timezone:ro
+    - /etc/localtime:/etc/localtime:ro
+
+services:
+  discord-mcp:
+    <<: *discord-mcp
+    container_name: discord-mcp
+    restart: unless-stopped
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 60s
+      timeout: 5s
+      start_period: 20s
+    ports:
+      - "127.0.0.1:8790:8790"       # loopback
+      - "127.0.1.1:8790:8790"       # hostname "araveia" resolves here via /etc/hosts
+      - "100.110.255.43:8790:8790"  # tailnet peers via MagicDNS (100.110.255.43 = araveia)
+
+  # One-time login in a visible window on the desktop (stop the service first; see README.md):
+  #   docker compose run --rm login
+  login:
+    <<: *discord-mcp
+    profiles: ["login"]
+    restart: "no"
+    command: ["login"]
+    environment:
+      <<: *env
+      DISPLAY: ${DISPLAY:-:0}
+    volumes:
+      - type: bind
+        source: ./data
+        target: /data
+        bind:
+          create_host_path: false
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro

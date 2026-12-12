@@ -9,6 +9,12 @@ server:
 oauth:
   auth-dir: "~/.local/share/cliproxyapi/auths"
 routing:
+  resources:
+    openai-compatible-opencode-go: subscription
+    # Reserve this provider for free Zen models. Give paid models a separate provider.
+    openai-compatible-opencode-zen: subscription
+    openai-compatible-openrouter: purchased
+    openai-compatible-mistral: purchased
   strategy: "reset-pressure"
   session-affinity: true
   session-affinity-ttl: "168h"
@@ -49,8 +55,6 @@ model-routes:
     targets:
       - provider: "opencode-go"
         model: "deepseek-v4.1-flash"
-      - provider: "mistral"
-        model: "deepseek-v4-1-flash-1017"
       - provider: "openrouter"
         model: "deepseek/deepseek-v4.1-flash-1017"
         params:

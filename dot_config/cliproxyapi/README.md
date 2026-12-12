@@ -62,15 +62,21 @@ install -d -m 700 ~/.local/share/cliproxyapi/auths
 
 ## Unified model routes
 
-The tracked config defines `deepseek-v4.1-flash-1017` with ordered fallback through
-OpenCode Go, Mistral, then OpenRouter. OpenRouter is restricted to Wafer first and
-Relace second. `muse-ember` uses OpenRouter's Meta endpoint only (not Google).
+`deepseek-v4.1-flash-1017` tries OpenCode Go before OpenRouter (Wafer, then
+Relace). `muse-ember` uses OpenRouter's Meta endpoint only. On builds that
+support `routing.resources`, both OpenRouter routes require a spending grant.
+Mistral is disabled. Its key counts as purchased credit if reactivated.
+
+OpenCode Go uses subscription quota. Keep `opencode-zen` limited to free models
+such as `tidepool-alpha-free`: the router treats the whole provider as quota.
+Put paid Zen models under a separate provider classified as `purchased`.
+
 `deepseek-v4.1-flash-1017:fast` is an independent route to Inco AI; T3 Code pairs
 it with the base model in its existing Standard / Fast control.
 
 Provider declarations belong under `api-keys.openai-compatibility` in the private
 `~/.local/share/cliproxyapi/providers.yaml`, with the provider names `opencode-go`,
-`mistral`, `openrouter`, and `inco` matching the route targets. The launcher appends
+`opencode-zen`, `openrouter`, and `inco` matching the route targets. The launcher appends
 this file to its generated runtime config if present. Keep it mode 600 and out of
 version control; never put real API keys in the tracked config. Do not duplicate
 `api-keys`, `access`, or `management` sections across these inputs. An unconfigured

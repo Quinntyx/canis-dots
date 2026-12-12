@@ -107,6 +107,7 @@ docs/backups/araveia/reference
 # ---- CLIProxyAPI: credentials, generated config, and build artifacts ----
 .local/share/cliproxyapi/auths/**
 .local/share/cliproxyapi/secrets.json
+.local/share/cliproxyapi/providers.yaml
 .local/state/cliproxyapi/**
 .local/lib/cliproxyapi/**
 

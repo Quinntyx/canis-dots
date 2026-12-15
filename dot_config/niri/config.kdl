@@ -138,6 +138,12 @@ binds {
 
     Mod+T { spawn "kitty"; }
     Mod+Space { spawn "fuzzel"; }
+    Super+Alt+Alt_L repeat=false hotkey-overlay-title="Hold to talk to Kestrel" {
+        spawn-sh "exec ~/docs/src/kestrel/main/kestrelctl --astra ptt"
+    }
+    Super+Alt+Super_L repeat=false hotkey-overlay-title="Hold to talk to Kestrel" {
+        spawn-sh "exec ~/docs/src/kestrel/main/kestrelctl --astra ptt"
+    }
     Super+Alt+L { spawn "swaylock"; }
     Mod+K { spawn "nautilus"; }
 

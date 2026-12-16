@@ -15,19 +15,6 @@
           }
         }
       },
-      "inco": {
-        "models": {
-          "glm-5.3-flash:fast": {
-            "maxContextLimit": "53.5%",
-            "nudgeGrowthTokens": 500000,
-            "deferTools": true
-          },
-          "deepseek-v4.1-flash:fast": {
-            "maxContextLimit": "53.5%",
-            "nudgeGrowthTokens": 500000
-          }
-        }
-      },
       "opencode-go": {
         "enabled": false,
         "models": {
@@ -41,7 +28,7 @@
       "openrouter": {
         "enabled": false,
         "models": {
-          "deepseek/deepseek-v4.1-flash-1017": {
+          "deepseek/deepseek-v4.1-flash-1214": {
             "enabled": false
           }
         }

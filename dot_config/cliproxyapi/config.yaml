@@ -51,21 +51,27 @@ model-routes:
     targets:
       - provider: "opencode-zen"
         model: "tidepool-alpha-free"
-  - alias: "deepseek-v4.1-flash-1017"
+  - alias: "deepseek-v4.1-flash"
     targets:
       - provider: "opencode-go"
         model: "deepseek-v4.1-flash"
       - provider: "openrouter"
-        model: "deepseek/deepseek-v4.1-flash-1017"
+        model: "deepseek-v4.1-flash"
         params:
           provider:
             only: ["wafer", "relace"]
             order: ["wafer", "relace"]
             allow_fallbacks: true
-  - alias: "deepseek-v4.1-flash-1017:fast"
+  - alias: "deepseek-v4.1-flash:ultrafast"
     targets:
-      - provider: "inco"
-        model: "deepseek-v4.1-flash:fast"
+      - provider: "openrouter"
+        model: "deepseek-v4.1-flash"
+        params:
+          service_tier: "ultrafast"
+          provider:
+            only: ["fireworks/ultrafast"]
+            order: ["fireworks/ultrafast"]
+            allow_fallbacks: false
   - alias: "muse-ember"
     targets:
       - provider: "openrouter"

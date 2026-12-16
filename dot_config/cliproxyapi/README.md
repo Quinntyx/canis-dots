@@ -62,21 +62,28 @@ install -d -m 700 ~/.local/share/cliproxyapi/auths
 
 ## Unified model routes
 
-`deepseek-v4.1-flash-1017` tries OpenCode Go before OpenRouter (Wafer, then
-Relace). `muse-ember` uses OpenRouter's Meta endpoint only. On builds that
-support `routing.resources`, both OpenRouter routes require a spending grant.
+`deepseek-v4.1-flash` uses OpenCode Go at standard speed. Keep the checkpoint
+in the private provider declarations and use the stable alias in clients.
+`muse-ember` uses OpenRouter's Meta endpoint only.
 Mistral is disabled. Its key counts as purchased credit if reactivated.
 
 OpenCode Go uses subscription quota. Keep `opencode-zen` limited to free models
 such as `tidepool-alpha-free`: the router treats the whole provider as quota.
 Put paid Zen models under a separate provider classified as `purchased`.
 
-`deepseek-v4.1-flash-1017:fast` is an independent route to Inco AI; T3 Code pairs
-it with the base model in its existing Standard / Fast control.
+Use `deepseek-v4.1-flash:ultrafast` or set `service_tier` to `ultrafast`
+on the base model to reach Fireworks through OpenRouter. The proxy pins
+`fireworks/ultrafast`. Direct paid requests can incur charges immediately.
+If Fireworks is unavailable, the request fails without switching to standard speed.
+
+The proxy never fails over from included capacity to paid capacity. After an
+included request fails, a paid retry of the same turn returns HTTP 402 for
+two minutes. The proxy matches the caller, session when available, and last
+turn. This also catches a manual retry. A new turn can use paid capacity.
 
 Provider declarations belong under `api-keys.openai-compatibility` in the private
 `~/.local/share/cliproxyapi/providers.yaml`, with the provider names `opencode-go`,
-`opencode-zen`, `openrouter`, and `inco` matching the route targets. The launcher appends
+`opencode-zen`, and `openrouter` matching the route targets. The launcher appends
 this file to its generated runtime config if present. Keep it mode 600 and out of
 version control; never put real API keys in the tracked config. Do not duplicate
 `api-keys`, `access`, or `management` sections across these inputs. An unconfigured

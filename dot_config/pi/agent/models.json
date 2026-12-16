@@ -338,8 +338,8 @@
           }
         },
         {
-          "id": "deepseek-v4.1-flash-1017",
-          "name": "DeepSeek V4.1 Flash 1017",
+          "id": "deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash",
           "api": "openai-completions",
           "baseUrl": "http://araveia.tail985727.ts.net:8317/v1",
           "reasoning": true,
@@ -384,8 +384,8 @@
           }
         },
         {
-          "id": "deepseek-v4.1-flash-1017:fast",
-          "name": "DeepSeek V4.1 Flash 1017 (Fast)",
+          "id": "deepseek-v4.1-flash:ultrafast",
+          "name": "DeepSeek V4.1 Flash (Ultrafast)",
           "api": "openai-completions",
           "baseUrl": "http://araveia.tail985727.ts.net:8317/v1",
           "reasoning": true,
@@ -415,9 +415,9 @@
           },
           "type": "chat",
           "cost": {
-            "input": 0.6,
-            "output": 2.4,
-            "cacheRead": 0.012,
+            "input": 0.375,
+            "output": 1.5,
+            "cacheRead": 0.0075,
             "cacheWrite": 0
           }
         },

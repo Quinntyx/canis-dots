@@ -19,8 +19,8 @@
       { "model": "gpt-5.6-sol", "label": "GPT 5.6 Sol", "description": "CLIProxyAPI hub" },
       { "model": "gpt-5.6-terra", "label": "GPT 5.6 Terra", "description": "CLIProxyAPI hub" },
       { "model": "gpt-5.6-luna", "label": "GPT 5.6 Luna", "description": "CLIProxyAPI hub" },
-      { "model": "deepseek-v4.1-flash-1017", "label": "DeepSeek V4.1 Flash 1017", "description": "CLIProxyAPI hub: OpenCode Go, Mistral, OpenRouter" },
-      { "model": "deepseek-v4.1-flash-1017:fast", "label": "DeepSeek V4.1 Flash 1017 Fast", "description": "CLIProxyAPI hub: Inco" },
+      { "model": "deepseek-v4.1-flash", "label": "DeepSeek V4.1 Flash", "description": "CLIProxyAPI hub: OpenCode Go" },
+      { "model": "deepseek-v4.1-flash:ultrafast", "label": "DeepSeek V4.1 Flash Ultrafast", "description": "CLIProxyAPI hub: Fireworks Ultrafast via OpenRouter" },
       { "model": "muse-ember", "label": "Muse Ember", "description": "CLIProxyAPI hub: OpenRouter (Meta)" }
     ]
   },

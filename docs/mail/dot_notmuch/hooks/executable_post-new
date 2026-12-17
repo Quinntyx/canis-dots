@@ -11,19 +11,26 @@ export PATH="/usr/local/bin:/usr/bin:/bin:$PATH"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}"
 
 mkdir -p "$(dirname "$LOG")"
+# Every tag write is bounded: notmuch takes an exclusive lock on the Xapian
+# database, and an interrupted commit (e.g. disk full during `notmuch new`) can
+# leave that lock held while this hook runs. An unbounded tag call here would
+# then wedge the whole sync cycle forever behind sync.lock.
+tag() {
+    timeout 20 notmuch tag "$@"
+}
 # Assign folder tags to newly seen messages (aerc query-map uses these)
 # Synced folders: utdallas INBOX/Sent Items/Archive and gmail INBOX/[Gmail]/Sent Mail/[Gmail]/All Mail.
-notmuch tag +inbox -- "tag:new and path:utdallas/INBOX/**"
-notmuch tag +sent -new -- "tag:new and path:\"utdallas/Sent Items/**\""
-notmuch tag +inbox -- "tag:new and path:gmail/INBOX/**"
-notmuch tag +sent -new -- "tag:new and path:\"gmail/[Gmail]/Sent Mail/**\""
+tag +inbox -- "tag:new and path:utdallas/INBOX/**"
+tag +sent -new -- "tag:new and path:\"utdallas/Sent Items/**\""
+tag +inbox -- "tag:new and path:gmail/INBOX/**"
+tag +sent -new -- "tag:new and path:\"gmail/[Gmail]/Sent Mail/**\""
 # Folder-location reconciliation: keep tags consistent with where messages live.
 # Anything in the utdallas Archive is archived; anything whose files are no
 # longer in either INBOX loses the "inbox" tag (so web/phone archives and
 # gmail archiving - removal from INBOX, message stays in All Mail - hide it
 # from the aerc inbox).
-notmuch tag +archive -new -- "path:utdallas/Archive/**"
-notmuch tag -inbox -- "tag:inbox and not (path:utdallas/INBOX/** or path:gmail/INBOX/**)"
+tag +archive -new -- "path:utdallas/Archive/**"
+tag -inbox -- "tag:inbox and not (path:utdallas/INBOX/** or path:gmail/INBOX/**)"
 
 # Routing of gmail backlog is deferred until the initial sync finished: while
 # the gmail_backlog_done stamp is missing, only utdallas mail is routed. Gmail
@@ -37,18 +44,18 @@ echo "[$(date '+%F %T')] routing pass" >> "$LOG"
 
 notmuch search --format=text --output=messages "tag:new and (path:utdallas/INBOX/**$GMAIL_ROUTE)" | while read -r msgid; do
     # Claim the message first (idempotency): if another pass already took it, skip.
-    if ! notmuch tag -new +pending -- "$msgid" 2>/dev/null; then
+    if ! tag -new +pending -- "$msgid" 2>/dev/null; then
         continue
     fi
-    notmuch show --format=raw "$msgid" \
+    timeout 20 notmuch show --format=raw "$msgid" \
         | timeout 60 /home/zlare/.local/bin/mail-route-jev.py "$msgid" \
         >> "$LOG" 2>&1
     rc=$?
     if [ $rc -eq 0 ]; then
-        notmuch tag -pending +routed -- "$msgid"
+        tag -pending +routed -- "$msgid"
         echo "[$(date '+%F %T')] $msgid -> routed" >> "$LOG"
     else
-        notmuch tag -pending +failed -- "$msgid"
+        tag -pending +failed -- "$msgid"
         echo "[$(date '+%F %T')] $msgid -> FAILED rc=$rc (tagged +failed)" >> "$LOG"
     fi
 done

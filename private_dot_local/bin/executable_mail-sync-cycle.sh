@@ -21,8 +21,14 @@ mbsync_all() {
     done
 }
 
+index_new() {
+    # Bounded: a wedged indexer must never hold sync.lock forever. The limit
+    # covers both the initial backlog index and the post-new routing backlog.
+    timeout 600 notmuch new || echo "mail-sync: notmuch new failed or timed out (continuing)" >&2
+}
+
 mbsync_all
-notmuch new
+index_new
 
 STAMP="${XDG_STATE_HOME:-$HOME/.local/state}/mail-router/reconcile.last"
 if [ -n "$MAIL_SYNC_FORCE_RECONCILE" ] || [ ! -f "$STAMP" ] ||
@@ -39,7 +45,7 @@ if [ -n "$MAIL_SYNC_FORCE_RECONCILE" ] || [ ! -f "$STAMP" ] ||
     case "$REC" in
       *'REUIDED='[1-9]*)
         mbsync_all
-        notmuch new
+        index_new
         ;;
     esac
 fi

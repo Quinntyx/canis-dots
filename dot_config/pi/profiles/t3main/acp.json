@@ -3,6 +3,16 @@
   "compress": {
     "nudgeGrowthTokens": 50000,
     "providers": {
+      "cliproxyapi": {
+        "models": {
+          "deepseek-v4.1-flash": {
+            "nudgeGrowthTokens": 250000
+          },
+          "deepseek-v4.1-flash:ultrafast": {
+            "nudgeGrowthTokens": 250000
+          }
+        }
+      },
       "mistral": {
         "enabled": false
       },

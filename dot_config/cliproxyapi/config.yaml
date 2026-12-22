@@ -26,6 +26,9 @@ routing:
     max-observation-age: "2m"
     state-file: "~/.local/state/cliproxyapi/burn.json"
 observability:
+  logs:
+    request-audit: true
+    request-audit-dir: "/home/zlare/t3/.logs/api"
   usage:
     usage-statistics-enabled: true
 upstream:
@@ -47,6 +50,10 @@ model-routes:
         model: "glm-5.3"
       - provider: "openrouter"
         model: "z-ai/glm-5.3"
+  - alias: "GLM-5.3:free"
+    targets:
+      - provider: "openrouter"
+        model: "z-ai/glm-5.3:free"
   - alias: "tidepool-alpha"
     targets:
       - provider: "opencode-zen"
@@ -62,6 +69,10 @@ model-routes:
             only: ["wafer", "relace"]
             order: ["wafer", "relace"]
             allow_fallbacks: true
+  - alias: "deepseek-v4.1-flash:fast"
+    targets:
+      - provider: "opencode-go"
+        model: "deepseek-v4.1-flash:fast"
   - alias: "deepseek-v4.1-flash:ultrafast"
     targets:
       - provider: "openrouter"

@@ -11,6 +11,7 @@
     "cliproxyapi/claude-sonnet-5-5",
     "cliproxyapi/claude-haiku-5-5",
     "cliproxyapi/deepseek-v4.1-flash",
+    "cliproxyapi/deepseek-v4.1-flash:fast",
     "cliproxyapi/deepseek-v4.1-flash:ultrafast",
     "cliproxyapi/muse-ember"
   ],

@@ -64,6 +64,9 @@ install -d -m 700 ~/.local/share/cliproxyapi/auths
 
 `deepseek-v4.1-flash` uses OpenCode Go at standard speed. Keep the checkpoint
 in the private provider declarations and use the stable alias in clients.
+Use `deepseek-v4.1-flash:fast` or set `service_tier` to `fast` on the base model
+to reach OpenCode Go's native `deepseek-v4.1-flash-fast` model. The model ID
+selects Fast, so the proxy omits `service_tier` and `speed` upstream.
 `muse-ember` uses OpenRouter's Meta endpoint only.
 Mistral is disabled. Its key counts as purchased credit if reactivated.
 

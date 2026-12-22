@@ -1,6 +1,6 @@
 {
   "groupToolCalls": true,
-  "lastChangelogVersion": "1.5.0",
+  "lastChangelogVersion": "1.7.0",
   "theme": "everforest-tui-light",
   "defaultProvider": "cliproxyapi",
   "defaultModel": "gpt-6.1-sol",
@@ -12,6 +12,7 @@
     "cliproxyapi/claude-sonnet-5-5",
     "cliproxyapi/claude-haiku-5-5",
     "cliproxyapi/deepseek-v4.1-flash",
+    "cliproxyapi/deepseek-v4.1-flash:fast",
     "cliproxyapi/deepseek-v4.1-flash:ultrafast",
     "cliproxyapi/muse-ember"
   ],
@@ -47,7 +48,7 @@
     "git:git.quinntyx.dev/quinntyx/pi-continue@main",
     "git:git.quinntyx.dev/quinntyx/pi-codex-disconnect-retry@main"
   ],
-  "hideThinkingBlock": true,
+  "hideThinkingBlock": false,
   "extensions": [],
   "compaction": {
     "reserveTokens": 0
@@ -188,6 +189,7 @@
     "{\"source\":\"git:git.quinntyx.dev/quinntyx/pi-web-access\",\"scope\":\"user\"}": "0.13.0",
     "{\"source\":\"npm:pi-tool-display\",\"scope\":\"user\"}": "0.5.0",
     "{\"source\":\"git:git.quinntyx.dev/quinntyx/pi-idle-time@dev\",\"scope\":\"user\"}": "0.6.0",
-    "{\"source\":\"git:github.com/Quinntyx/billion-context-pi@dev\",\"scope\":\"user\"}": "0.1.83"
+    "{\"source\":\"git:github.com/Quinntyx/billion-context-pi@dev\",\"scope\":\"user\"}": "0.1.83",
+    "{\"source\":\"npm:@narumitw/pi-btw\",\"scope\":\"user\"}": "0.63.4"
   }
 }

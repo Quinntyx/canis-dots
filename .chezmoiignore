@@ -72,7 +72,6 @@ docs/backups/araveia/reference
 # Pi regenerates this package cache from the profile's settings.json.
 .config/pi/profiles/main/npm
 .config/pi/git
-.config/pi/profiles/*/sessions
 .config/pi/profiles/*/session-move
 .config/pi/profiles/*/session-store
 .config/pi/profiles/*/tmux-client-*.log
@@ -119,7 +118,6 @@ docs/backups/araveia/reference
 .pi/agent/deepseek-router.json
 .pi/agent/git
 .pi/agent/npm
-.pi/agent/sessions
 .pi/agent/session-move
 .pi/agent/session-store
 .pi/agent/models-store.json

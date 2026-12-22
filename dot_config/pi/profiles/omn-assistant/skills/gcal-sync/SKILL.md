@@ -62,6 +62,17 @@ current Monday-through-Sunday week from Taskwarrior into the dedicated
   "re-authorize", not "the sync is broken": have the user run
   `gcal-sync --auth` in an interactive terminal. Publishing the OAuth consent
   screen removes the 7-day limit permanently.
+- For SSH/headless use, run `gcal-sync --auth --no-browser`. Plain `--auth`
+  automatically uses this mode when `SSH_CONNECTION`, `SSH_CLIENT`, or `SSH_TTY`
+  is present; a failed local browser launch also falls back to it.
+  Open the printed Google sign-in link on your own computer. After approval,
+  copy the **full redirected localhost URL** from the address bar and paste it
+  into the waiting terminal, not chat. A connection-refused page is expected:
+  no SSH tunnel or working callback connection is needed in paste-back mode.
+  Interactive pastes are hidden. Only a URL matching this attempt's redirect
+  and OAuth state is accepted; PKCE also binds the token exchange to this run.
+- `--auth` only updates authorization; it never syncs calendar events. Run a
+  separately authorized sync afterward. `--help` lists the supported flags.
 - Every failure is appended to `~/.local/state/gcal-sync.log` (the on-exit
   completion hook runs detached and would otherwise fail silently); read the
   tail of that file when the user reports that the calendar stopped updating.
@@ -77,8 +88,9 @@ current Monday-through-Sunday week from Taskwarrior into the dedicated
    on this machine that resolves to
    `~/.config/pi/profiles/omn-assistant/skills/gcal-sync/bin/gcal-sync`.
 3. On exit code 2 (not authorized), tell the user to run `gcal-sync --auth`
-   themselves in an interactive terminal so they can complete the browser
-   consent; do not attempt to authenticate on their behalf.
+   themselves, or `gcal-sync --auth --no-browser` over SSH, and complete the
+   consent/paste-back flow in their terminal. Do not authenticate on their
+   behalf or ask them to paste the redirect URL into chat.
 4. Report new/updated/unchanged/removed counts from the script output. Treat any
    `SYNC FAILED` line as a required fix-and-rerun, not as success.
    success.

@@ -25,8 +25,9 @@ orphaned events (no taskUuid, duplicate uuids, or purged tasks) are deleted.
 Only the 'managed' calendar is modified.
 
 Usage:
-  gcal-sync           # reconcile current Taskwarrior state
-  gcal-sync --auth    # one-time interactive OAuth consent (opens a browser)
+  gcal-sync                       # reconcile current Taskwarrior state
+  gcal-sync --auth                 # OAuth consent; paste-back mode over SSH
+  gcal-sync --auth --no-browser    # print link and paste redirected URL manually
 
 Credentials:
   OAuth desktop client secret at
@@ -39,12 +40,16 @@ Exit codes:
   1 fatal error.
 """
 
+import argparse
+import base64
+import getpass
+import hashlib
 import json
 import os
 import secrets
 import subprocess
 import sys
-import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -159,32 +164,81 @@ def token_request(form):
         die(f"Token endpoint HTTP {e.code}: {body[:400]}")
 
 
-def authorize_interactive():
-    client_id, client_secret, _ = load_client()
-    state = secrets.token_urlsafe(16)
+def parse_authorization_response(response_url, redirect_uri, state):
+    """Validate a full loopback redirect, never accepting a bare code or URL
+    from another login attempt. Errors must not echo the secret-bearing URL.
+    """
+    try:
+        got = urllib.parse.urlsplit(response_url.strip())
+        expected = urllib.parse.urlsplit(redirect_uri)
+        if (got.scheme, got.hostname, got.port, got.path) != (
+            expected.scheme, expected.hostname, expected.port, expected.path
+        ) or got.username is not None or got.password is not None or got.fragment:
+            raise ValueError("Paste the full redirected localhost URL from this attempt.")
+        params = urllib.parse.parse_qs(got.query, keep_blank_values=True)
+    except ValueError:
+        raise ValueError("Paste the full redirected localhost URL from this attempt.") from None
+    states = params.get("state", [])
+    if len(states) != 1 or not secrets.compare_digest(states[0].encode(), state.encode()):
+        raise ValueError("State mismatch: use the sign-in link printed by this attempt.")
+    codes, errors = params.get("code", []), params.get("error", [])
+    if len(errors) == 1 and errors[0] and not codes:
+        return {"error": errors[0]}
+    if len(codes) != 1 or not codes[0] or errors:
+        raise ValueError("Redirect must contain exactly one authorization code.")
+    return {"code": codes[0]}
 
+
+def read_authorization_response(redirect_uri, state):
+    print(
+        "After approving Google access, your browser will redirect to a localhost URL.\n"
+        "It may show 'connection refused' on your computer; that is expected over SSH.\n"
+        "Copy the FULL URL from the address bar and paste it here, not into chat.\n"
+        "The pasted URL is hidden when using an interactive terminal."
+    )
+    while True:
+        try:
+            reader = getpass.getpass if sys.stdin.isatty() else input
+            response = reader("Redirected URL: ")
+        except (EOFError, KeyboardInterrupt):
+            die("Authorization cancelled; no credentials were changed.")
+        try:
+            return parse_authorization_response(response, redirect_uri, state)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+
+
+def authorize_interactive(no_browser=False):
+    client_id, client_secret, _ = load_client()
+    state = secrets.token_urlsafe(32)
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(verifier.encode()).digest()
+    ).rstrip(b"=").decode()
     result = {}
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            q = urllib.parse.urlparse(self.path)
-            got = dict(urllib.parse.parse_qsl(q.query))
-            if q.path != "/oauth2callback" or got.get("state") != state:
+            try:
+                response = parse_authorization_response(
+                    f"http://127.0.0.1:{port}{self.path}", redirect_uri, state
+                )
+            except ValueError:
                 self.send_response(400)
                 self.end_headers()
-                self.wfile.write(b"bad request")
+                self.wfile.write(b"Invalid authorization callback.")
                 return
-            result["code"] = got.get("code")
-            result["error"] = got.get("error")
+            result.update(response)
             self.send_response(200)
             self.end_headers()
-            self.wfile.write(b"<p>Authorized. You may close this tab.</p>")
+            self.wfile.write(b"<p>Response received. Return to your terminal.</p>")
 
         def log_message(self, *a):
-            pass
+            pass  # Never log callback paths: they contain authorization codes.
 
-    # Loopback redirect: pick a free port and serve the OAuth callback with the
-    # handler class above; the server must be constructed after Handler exists.
+    # Use Google's supported desktop loopback redirect, NOT deprecated OOB.
+    # In manual mode the user copies that redirect back from their own browser;
+    # no callback connection or SSH port forwarding is required.
     srv = HTTPServer(("127.0.0.1", 0), Handler)
     port = srv.server_address[1]
     redirect_uri = f"http://127.0.0.1:{port}/oauth2callback"
@@ -196,18 +250,32 @@ def authorize_interactive():
         "access_type": "offline",
         "prompt": "consent",
         "state": state,
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
     }
     url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(params)
-
-    t = threading.Thread(target=srv.handle_request, daemon=True)
-    t.start()
-    print("Opening browser for Google authorization...")
-    print(url)
-    webbrowser.open(url)
-    t.join(timeout=300)
-    srv.server_close()
+    try:
+        print("Open this sign-in link in your browser:\n" + url, flush=True)
+        opened = False
+        if not no_browser:
+            try:
+                opened = webbrowser.open(url)
+            except webbrowser.Error:
+                pass
+        if not opened:
+            srv.server_close()
+            result = read_authorization_response(redirect_uri, state)
+        else:
+            srv.timeout = 1
+            deadline = time.monotonic() + 300
+            while not result and time.monotonic() < deadline:
+                srv.handle_request()
+            if not result:
+                die("Authorization timed out. Over SSH, retry with --auth --no-browser.")
+    finally:
+        srv.server_close()
     if "code" not in result:
-        die(f"Authorization failed: {result.get('error') or 'timed out'}")
+        die("Google authorization was declined or failed; no credentials were changed.")
 
     tok = token_request(
         {
@@ -216,6 +284,7 @@ def authorize_interactive():
             "client_secret": client_secret,
             "redirect_uri": redirect_uri,
             "grant_type": "authorization_code",
+            "code_verifier": verifier,
         }
     )
     tok["obtained_at"] = datetime.now(timezone.utc).isoformat()
@@ -661,8 +730,18 @@ def acquire_lock():
 
 
 def main():
-    if "--auth" in sys.argv[1:]:
-        authorize_interactive()
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--auth", action="store_true", help="Authorize Google access without syncing.")
+    parser.add_argument(
+        "--no-browser", action="store_true",
+        help="With --auth, print the sign-in link and accept a pasted redirect URL (automatic over SSH).",
+    )
+    args = parser.parse_args()
+    if args.no_browser and not args.auth:
+        parser.error("--no-browser requires --auth")
+    if args.auth:
+        remote = any(os.environ.get(key) for key in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY"))
+        authorize_interactive(no_browser=args.no_browser or remote)
         return
 
     # A status:deleted task marks its event purple on ANY sync run — the

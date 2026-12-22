@@ -94,9 +94,10 @@ one. Days are for clock time spent waiting on people, CI or quota.
 ## Outgoing text
 
 Read the `deslop` skill before you write any text that leaves this conversation for a person to
-read: a commit message, PR or issue text, a review reply, an email or message, a README, docs,
-a post. Do it for the short ones too; a one-line commit message still has a reader. Replies in
-this chat do not need it.
+read: a commit message that will be pushed or stay in history, PR or issue text, a review reply,
+an email or message, a README, docs, a post. Do it for the short ones too; a one-line commit
+message still has a reader. Unpublished local checkpoint commits inside a squash-merged branch
+and replies in this chat do not need it.
 <!-- qstack:end -->
 
 ## System File Edit Policy

@@ -60,7 +60,22 @@ hostname_and_mount() {
 	[[ -n "$line" ]] || return 1
 	awk -v m="$home/docs" '$2 == m { found = 1 } END { exit !found }' /etc/fstab ||
 		printf '%s\n' "$line" >>/etc/fstab
+	# Session symlinks in ~/.t3, ~/.codex, Pi, Claude and OpenCode point
+	# onto the t3 disk, and ~/docs/src sits on top of t3/src.
+	local -a t3_lines=(
+		'UUID=6713e627-8df8-4a33-b0e5-89ff579dbc49 /home/zlare/t3 btrfs defaults,noatime,nofail 0 0'
+		'/home/zlare/t3/src /home/zlare/docs/src none bind,nofail,x-systemd.requires-mounts-for=/home/zlare/t3,x-systemd.requires-mounts-for=/home/zlare/docs,x-systemd.before=local-fs.target 0 0'
+	)
+	local entry mnt
+	for entry in "${t3_lines[@]}"; do
+		mnt=$(awk '{print $2}' <<<"$entry")
+		awk -v m="$mnt" '$2 == m { found = 1 } END { exit !found }' /etc/fstab ||
+			printf '%s\n' "$entry" >>/etc/fstab
+	done
 	systemctl daemon-reload
+	mkdir -p "$home/t3" "$home/docs/src"
+	mountpoint -q "$home/t3" || mount "$home/t3"
+	mountpoint -q "$home/docs/src" || mount --bind "$home/t3/src" "$home/docs/src"
 }
 
 extra_repos() {
@@ -316,7 +331,7 @@ user_services() {
 	return $rc
 }
 
-step "hostname, /etc/hosts, docs fstab entry" hostname_and_mount
+step "hostname, /etc/hosts, docs and t3 fstab entries" hostname_and_mount
 step "Cider pacman repo" extra_repos
 step "official packages" pacman_packages
 # Docker, Tailscale and firewalld load kernel modules, and a kernel upgrade
